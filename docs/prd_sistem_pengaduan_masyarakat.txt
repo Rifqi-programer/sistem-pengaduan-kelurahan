@@ -1,0 +1,329 @@
+PRODUCT REQUIREMENTS DOCUMENT (PRD)
+SISTEM PENGADUAN MASYARAKAT TINGKAT KELURAHAN
+
+Stack & Struktur Proyek:
+- Frontend : Next.js (App Router, TypeScript, Tailwind CSS) -> folder frontend/
+- Backend  : Golang (REST API dengan Gin) -> folder backend/
+- Database : SQLite lokal di backend/database/pengaduan.sqlite
+
+========================================================================
+1. LATAR BELAKANG
+========================================================================
+
+Di tingkat kelurahan, laporan warga soal fasilitas umum atau pelayanan
+publik masih sering tercecer di banyak tempat. Ada yang dikirim lewat
+WhatsApp, komentar media sosial, sampai datang langsung lalu dicatat
+manual di buku agenda kantor. Keluhan seperti jalan lingkungan berlubang,
+selokan mampet, lampu jalan mati, sampah menumpuk, atau kendala
+administrasi akhirnya gampang tertimbun dan susah dicek lagi progresnya.
+
+Dari sisi warga, mereka tidak tahu apakah laporannya sudah dibaca atau
+malah terlewat. Dari sisi staf kelurahan, memilah laporan per RT/RW dan
+menyusun rekap bulanan memakan banyak waktu karena datanya tidak
+terpusat.
+
+Aplikasi web ini dibuat supaya kelurahan punya satu jalur resmi untuk
+menampung pengaduan warga. Pelapor bisa mengirim detail kejadian, titik
+RT/RW, dan foto bukti, lalu memantau prosesnya pakai nomor tiket.
+Petugas kelurahan juga punya halaman khusus untuk memverifikasi laporan,
+memperbarui status secara bertahap, membalas warga, sampai mengunduh
+rekap ke file Excel.
+
+========================================================================
+2. TUJUAN DAN RUANG LINGKUP
+========================================================================
+
+Target aplikasi ini adalah membuat sistem layanan pengaduan yang ringan
+dijalankan, enak dipakai di HP maupun laptop, aman dari celah web dasar,
+dan rapi secara struktur kode.
+
+Batasan versi pertama:
+1. Frontend (Next.js) dan backend (Golang) dipisah di folder masing-
+   masing supaya lebih gampang dirawat dan diuji secara terpisah.
+2. Database memakai SQLite lokal (backend/database/pengaduan.sqlite)
+   agar tidak perlu setup server database tambahan saat pengembangan
+   maupun demo, tapi tetap mendukung relasi foreign key.
+3. Cakupan wilayah difokuskan untuk satu kelurahan, dengan kolom RT/RW
+   dan patokan alamat agar petugas gampang mencari titik lokasi di
+   lapangan.
+4. Fitur difokuskan pada kebutuhan inti: pengajuan laporan, lacak tiket
+   tanpa login, verifikasi dan pembaruan status berjenjang, ruang
+   diskusi dua arah, kelola kategori, dan ekspor rekap Excel (.xlsx).
+   Notifikasi WhatsApp otomatis dan peta interaktif belum masuk di
+   tahap ini.
+
+========================================================================
+3. PERAN PENGGUNA
+========================================================================
+
+1. Pengunjung Publik (Tanpa Login)
+   Bisa membuka halaman depan, melihat angka ringkasan penanganan
+   laporan kelurahan, melihat daftar kategori layanan, dan melacak
+   progres aduan memakai nomor tiket.
+
+2. Warga / Pelapor (User)
+   Warga yang sudah mendaftar akun. Bisa mengirim laporan baru beserta
+   foto bukti, mengedit atau membatalkan laporan selama belum
+   diverifikasi, melihat riwayat laporannya sendiri, dan membalas
+   tanggapan dari petugas.
+
+3. Petugas / Admin Kelurahan
+   Staf kelurahan yang mengelola aduan masuk. Bisa memantau ringkasan
+   metrik dan sebaran kategori, memverifikasi laporan, memindahkan
+   status penanganan sesuai urutan, mengirim tanggapan resmi dengan
+   foto bukti perbaikan, mengatur kategori aduan, dan mengunduh rekap
+   Excel (.xlsx).
+
+========================================================================
+4. RINCIAN FITUR
+========================================================================
+
+A. HALAMAN DEPAN (LANDING PAGE)
+
+1. Hero & Lacak Nomor Tiket
+   Memuat ringkasan singkat layanan, tombol "Buat Laporan", dan kotak
+   pencarian nomor tiket (contoh: ADU-2026-0001). Hasil pencarian
+   menampilkan status terbaru, foto bukti, tanggapan resmi, dan
+   linimasa riwayat tanpa membocorkan email atau nomor HP pelapor.
+
+2. Statistik Transparansi
+   Menarik langsung tiga data dari database: total aduan masuk, jumlah
+   aduan yang sedang diproses, dan jumlah aduan yang sudah selesai.
+
+3. Alur Pengaduan
+   Ringkasan 4 tahapan penanganan (Tulis Laporan -> Diverifikasi ->
+   Sedang Diproses -> Selesai) agar warga paham prosesnya sejak awal.
+
+4. Daftar Kategori Layanan
+   Menampilkan daftar kategori aktif langsung dari database, misalnya
+   Infrastruktur Jalan, Saluran Air dan Drainase, Kebersihan Lingkungan,
+   Penerangan Jalan Umum, Ketertiban, dan Layanan Administrasi.
+
+B. AUTENTIKASI & PORTAL WARGA
+
+1. Daftar & Masuk Satu Pintu
+   Pendaftaran khusus untuk warga dengan input nama lengkap, email,
+   nomor HP, dan password (minimal 8 karakter). Halaman login dipakai
+   bersama oleh warga dan admin. Setelah masuk, sistem otomatis
+   mengarahkan user ke /aduan dan admin ke /admin.
+
+2. Form Buat Laporan
+   Pelapor mengisi judul, kategori, wilayah RT/RW, patokan alamat,
+   uraian kejadian, dan foto bukti (JPG, PNG, atau WebP, maks. 3 MB)
+   lengkap dengan pratinjau gambar. Tersedia pilihan "Kirim sebagai
+   Anonim" untuk menyamarkan nama pelapor di halaman publik, sementara
+   data akunnya tetap tersimpan di sisi kelurahan untuk mencegah
+   laporan fiktif.
+
+3. Daftar Aduan Saya
+   Berisi daftar laporan milik akun yang sedang login lengkap dengan
+   kode tiket, tanggal kirim (WIB), kategori, thumbnail foto, dan badge
+   status. Ada filter berdasarkan status dan pagination.
+
+4. Detail Aduan, Edit/Batalkan & Ruang Diskusi
+   Menampilkan rincian lengkap laporan, foto bukti, linimasa status,
+   dan kolom diskusi dua arah dengan petugas. Selama status masih
+   "Menunggu", pelapor masih bisa mengedit isi/foto atau membatalkan
+   laporannya. Begitu status berubah menjadi "Selesai" atau "Ditolak",
+   kolom diskusi otomatis ditutup.
+
+C. DASHBOARD ADMIN KELURAHAN
+
+1. Ringkasan (Overview)
+   Menampilkan 4 kartu angka utama (laporan masuk hari ini, menunggu
+   verifikasi, sedang diproses, dan selesai bulan ini), grafik batang
+   distribusi laporan per kategori, serta pintasan langsung ke daftar
+   laporan yang masih menunggu verifikasi.
+
+2. Manajemen Aduan
+   Tabel seluruh aduan dengan server-side pagination, pencarian (nomor
+   tiket, judul, atau RT/RW), filter status, filter kategori, filter
+   rentang tanggal, serta tombol reset filter yang tersinkronisasi
+   dengan parameter URL.
+
+3. Verifikasi & Update Status Berjenjang
+   Halaman detail memuat isi laporan beserta identitas lengkap pelapor
+   (termasuk penanda jika laporan dikirim sebagai anonim). Panel
+   pembaruan status dilengkapi indikator tahapan dan hanya menampilkan
+   status tujuan yang sah:
+   - Menunggu     -> Diverifikasi atau Ditolak
+   - Diverifikasi -> Diproses atau Ditolak
+   - Diproses     -> Selesai
+   - Selesai / Ditolak -> Final (tidak bisa diubah lagi)
+   Jika memilih "Ditolak", petugas wajib menuliskan alasan penolakan.
+
+4. Tanggapan Resmi & Bukti Penyelesaian
+   Petugas bisa mengirim pesan tindak lanjut sekaligus melampirkan foto
+   kondisi setelah diperbaiki. Tiap perpindahan status otomatis dicatat
+   ke tabel riwayat beserta waktu dan petugas yang mengubahnya.
+
+5. Kelola Kategori & Ekspor Rekap Excel (.xlsx)
+   Halaman untuk menambah, mengubah, atau menonaktifkan kategori tanpa
+   menghapus data laporan lama yang sudah memakai kategori tersebut.
+   Di halaman Manajemen Aduan juga tersedia tombol unduh rekap berformat
+   Excel (.xlsx) sesuai filter yang aktif, lengkap dengan header tabel,
+   auto-filter, waktu format WIB, dan kolom nomor HP berformat teks
+   agar angka 0 di depan tidak hilang.
+
+========================================================================
+5. ALUR SISTEM (FLOWCHART)
+========================================================================
+
+[Sisipkan Gambar flowchart.jpg di sini]
+
+Alur sistem mengikuti percabangan utama dari halaman awal:
+
+1. Jalur Lacak Tiket (Tanpa Login)
+   Pengunjung memilih lacak tiket lalu memasukkan kode tiket. Sistem
+   memeriksa kecocokan di database: jika tidak ada, muncul pesan tiket
+   tidak terdaftar; jika cocok, sistem menampilkan status terakhir,
+   tanggapan, dan linimasa penanganan (identitas pribadi pelapor
+   disembunyikan).
+
+2. Jalur Warga / Pelapor
+   Warga masuk akun (atau daftar lebih dulu jika belum punya akun),
+   lalu mengisi form aduan beserta foto bukti. Sistem memvalidasi
+   kelengkapan input serta tipe dan ukuran foto. Jika belum valid,
+   warga diminta memperbaiki inputnya; jika valid, laporan disimpan,
+   nomor tiket dibuat otomatis dengan status awal "Menunggu", lalu
+   warga bisa memantau progres, mengedit/membatalkan (saat masih
+   Menunggu), atau membalas diskusi petugas.
+
+3. Jalur Petugas / Admin Kelurahan
+   Admin login ke dashboard dan meninjau laporan masuk beserta foto
+   buktinya. Jika laporan tidak valid atau bukan wewenang kelurahan,
+   admin menolak laporan dengan alasan wajib. Jika valid, admin
+   memproses laporan secara berurutan dari Diverifikasi -> Diproses &
+   Tanggapi -> Upload Bukti & Selesai. Setiap perubahan otomatis
+   tercatat di log status dan seluruh rekapnya bisa diunduh dalam
+   format Excel (.xlsx).
+
+========================================================================
+6. PERANCANGAN DATABASE (ERD)
+========================================================================
+
+[Sisipkan Gambar erd pengaduan kelurahan.png di sini]
+
+Database memakai 5 tabel utama di SQLite. Tabel tanggapan dan log status
+sengaja dipisah dari tabel laporan agar riwayat perubahan tidak saling
+menimpa dan bisa ditampilkan urut sebagai linimasa.
+
+Daftar Tabel:
+1. users
+   Kolom: id, name, email, phone, password_hash, role, created_at
+   Menyimpan akun warga dan admin. Kolom email dibuat unik, dan
+   password disimpan dalam bentuk hash bcrypt.
+
+2. categories
+   Kolom: id, name, slug, is_active
+   Menyimpan kategori aduan. Kolom is_active dipakai untuk menonaktifkan
+   kategori lama tanpa merusak relasi laporan yang sudah ada.
+
+3. reports
+   Kolom: id, ticket_code, user_id, category_id, title, description,
+          rt_rw, location, image_path, status, is_anonymous, created_at,
+          updated_at
+   Menyimpan data utama aduan. ticket_code dibuat unik untuk pelacakan
+   publik, sedangkan rt_rw dan location menyimpan detail lokasi
+   kejadian.
+
+4. report_responses
+   Kolom: id, report_id, user_id, message, attachment_path, created_at
+   Menyimpan riwayat diskusi antara pelapor dan petugas, dengan kolom
+   attachment_path opsional untuk foto lampiran atau bukti perbaikan.
+
+5. report_status_logs
+   Kolom: id, report_id, changed_by, old_status, new_status, note,
+          created_at
+   Mencatat setiap perubahan status laporan beserta catatan petugas dan
+   waktu kejadian.
+
+Relasi Antar Tabel:
+- users -> reports (One-to-Many)
+  Satu warga bisa mengirim banyak laporan.
+- categories -> reports (One-to-Many)
+  Satu kategori bisa dipakai banyak laporan.
+- reports -> report_responses (One-to-Many)
+  Satu laporan bisa punya banyak tanggapan, dan tiap tanggapan terhubung
+  ke users untuk mengetahui pengirimnya.
+- reports -> report_status_logs (One-to-Many)
+  Satu laporan punya daftar log perubahan status, terhubung ke users
+  (changed_by) sebagai pencatat perubahan.
+
+========================================================================
+7. PANDUAN TAMPILAN (UI/UX)
+========================================================================
+
+Antarmuka dibuat sederhana, rapi, dan enak dibaca tanpa ornamen
+berlebihan seperti gradasi mencolok, efek kaca/blur, bayangan tebal,
+atau emoji di judul dan tombol.
+
+- Warna        : Latar putih (#FFFFFF) dan abu terang (#F8FAFC), teks
+                 gelap (#0F172A) dan abu sekunder (#475569), garis
+                 pemisah tipis (#E2E8F0), serta satu warna aksen biru
+                 navy (#1E3A8A) untuk tombol utama dan menu aktif.
+- Font         : Plus Jakarta Sans untuk seluruh teks antarmuka, dan
+                 JetBrains Mono untuk kode tiket, stempel waktu WIB,
+                 nomor HP, slug, serta angka statistik.
+- Badge Status : Kuning lembut (Menunggu), biru muda lembut
+                 (Diverifikasi), biru/indigo lembut (Diproses), hijau
+                 lembut (Selesai), dan merah lembut (Ditolak).
+- Layout/Ikon  : Landing page memakai top navbar ringkas; portal warga
+                 memakai layout kartu yang nyaman di layar HP; dashboard
+                 admin memakai sidebar kiri tetap di desktop dan drawer
+                 di mobile. Seluruh ikon memakai satu set Lucide Icons.
+
+========================================================================
+8. KEAMANAN DAN STANDAR KODE
+========================================================================
+
+A. Keamanan Aplikasi
+1. Pengaturan SQLite
+   Setiap koneksi mengaktifkan PRAGMA foreign_keys = ON,
+   journal_mode = WAL, dan busy_timeout = 5000 agar relasi terjaga dan
+   tidak mudah terkena lock saat akses bersamaan.
+
+2. Anti SQL Injection
+   Seluruh query memakai parameterized query (?), tanpa menggabungkan
+   string input pengguna langsung ke perintah SQL.
+
+3. Proteksi IDOR & Role
+   Backend tidak mempercayai user_id atau role dari request frontend.
+   Identitas selalu dibaca dari token JWT di middleware, dan akses
+   baca/edit/hapus/balas laporan warga selalu dicocokkan dengan pemilik
+   asli laporan.
+
+4. Validasi Alur Status
+   Perubahan status hanya lewat endpoint admin dan divalidasi di layer
+   service agar tidak bisa loncat tahap atau diubah lagi setelah final.
+
+5. Autentikasi & Rate Limit
+   Password di-hash dengan bcrypt dan tidak pernah ikut terkirim di JSON
+   (json:"-"). Token JWT ditaruh di HttpOnly cookie (SameSite=Lax),
+   bukan localStorage. Endpoint login, register, dan lacak tiket
+   dibatasi rate limiter berbasis IP.
+
+6. Keamanan Upload & Ekspor Excel
+   Ukuran foto dibatasi 3 MB di server, tipe asli file dicek lewat
+   http.DetectContentType (bukan cuma ekstensi), nama file diganti UUID
+   acak, dan path disanitasi dengan filepath.Base. Data teks pada ekspor
+   Excel (.xlsx) disanitasi agar aman dari formula injection.
+
+7. CORS Terbatas
+   Hanya mengizinkan origin frontend yang terdaftar di .env dengan
+   kredensial aktif, bukan wildcard (*).
+
+B. Kerapian Kode
+1. Struktur Layer
+   Backend Golang dipisah ke handler, service, dan repository; frontend
+   Next.js memusatkan pemanggilan API di lib/, state autentikasi di
+   context/, dan definisi tipe di types/.
+
+2. Penulisan Bersih
+   Tidak menumpuk komentar yang cuma mengulang maksud kode; kejelasan
+   dijaga lewat penamaan fungsi dan variabel yang deskriptif.
+
+3. Penanganan Error
+   Semua error Go ditangani eksplisit. Detail teknis dicatat di log
+   server, sedangkan respons API memakai format JSON yang seragam tanpa
+   membocorkan query atau struktur tabel.

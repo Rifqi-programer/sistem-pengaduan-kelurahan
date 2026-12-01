@@ -1,0 +1,34 @@
+# Dependencies & build Next.js
+node_modules/
+frontend/.next/
+frontend/out/
+
+# Environment variables
+.env
+backend/.env
+frontend/.env.local
+
+# SQLite runtime files
+*.sqlite-wal
+*.sqlite-shm
+backend/database/*.sqlite-wal
+backend/database/*.sqlite-shm
+
+# User uploads (pertahankan .gitkeep)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Go binaries
+backend/*.exe
+backend/api
+
+# File sementara uji coba
+*.csv
+*.xlsx
+*cookie*.txt
+test_valid.png
+test_palsu.jpg
+
+# File sistem OS
+.DS_Store
+Thumbs.db
